@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CourtSide Pickleball - Local Group Leaderboard & Scorekeeper</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            courtDark: '#0F2E22',
+            courtMedium: '#143E2E',
+            courtLight: '#1B513C',
+            pickleNeon: '#D4FC34',
+            pickleNeonHover: '#BFE420',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #0B2118; font-family: 'Inter', sans-serif; }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0F2E22; }
+    ::-webkit-scrollbar-thumb { background: #1B513C; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #D4FC34; }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col antialiased">
+
+  <!-- TOP HEADER / NAV BAR -->
+  <header class="bg-courtDark border-b border-emerald-900/40 sticky top-0 z-40 px-4 md:px-8 py-3">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <!-- Logo -->
+      <div class="flex items-center gap-3">
+        <div class="bg-pickleNeon text-courtDark p-2.5 rounded-xl flex items-center justify-center font-black text-xl shadow-md shadow-pickleNeon/10">
+          <i class="fa-solid fa-table-tennis-paddle-ball text-xl"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-xl tracking-tight flex items-center gap-2">
+            CourtSide <span class="text-pickleNeon text-xs font-bold uppercase tracking-widest bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800">Group Tracker</span>
+          </h1>
+          <p class="text-xs text-emerald-400 font-medium">Riverdale Pickleball Crew • <span id="memberCountText">14</span> Members</p>
+        </div>
+      </div>
+
+      <!-- Navigation & Actions -->
+      <div class="flex flex-wrap items-center gap-2 md:gap-4">
+        <nav class="flex items-center bg-emerald-950/60 p-1 rounded-xl border border-emerald-900/40 text-sm font-semibold">
+          <button onclick="switchTab('leaderboard')" id="tab-leaderboard" class="nav-tab px-3 py-1.5 rounded-lg bg-courtLight text-pickleNeon flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-trophy text-xs"></i> Leaderboard
+          </button>
+          <button onclick="switchTab('players')" id="tab-players" class="nav-tab px-3 py-1.5 rounded-lg text-slate-300 hover:text-white flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-users text-xs"></i> Players
+          </button>
+          <button onclick="switchTab('matches')" id="tab-matches" class="nav-tab px-3 py-1.5 rounded-lg text-slate-300 hover:text-white flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-clock-rotate-left text-xs"></i> Match History
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openModal('addPlayerModal')" class="bg-emerald-900/40 hover:bg-emerald-800/50 text-emerald-300 text-xs font-bold px-3 py-2 rounded-lg border border-emerald-800/50 flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-user-plus"></i> Add Player
+          </button>
+          <button onclick="openModal('syncModal')" class="bg-emerald-950 hover:bg-emerald-900 text-slate-300 text-xs font-bold px-3 py-2 rounded-lg border border-emerald-800/50 flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-cloud-arrow-up text-pickleNeon"></i> Sync / Share
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-8 space-y-6">
+
+    <!-- HERO / TITLE & QUICK FILTERS -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div>
+        <h2 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight uppercase">Riverdale Pickleball Leaderboard</h2>
+        <p class="text-sm text-slate-400 mt-1">
+          Winter Season 2026 • <span id="summaryActivePlayers">0</span> Active Players • <span id="summaryTotalMatches">0</span> Matches Logged
+        </p>
+      </div>
+
+      <!-- Quick Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="gameTypeFilter" onchange="renderAll()" class="bg-courtDark text-slate-200 border border-emerald-900/50 text-sm rounded-lg px-3 py-2 outline-none focus:border-pickleNeon font-medium">
+          <option value="all">All Match Types</option>
+          <option value="singles">Singles</option>
+          <option value="doubles">Doubles</option>
+        </select>
+        <select id="seasonFilter" class="bg-courtDark text-slate-200 border border-emerald-900/50 text-sm rounded-lg px-3 py-2 outline-none focus:border-pickleNeon font-medium">
+          <option value="winter2026">Winter Season 2026</option>
+        </select>
+        <button onclick="scrollToLogger()" class="bg-pickleNeon hover:bg-pickleNeonHover text-courtDark font-bold text-sm px-4 py-2 rounded-lg shadow-lg shadow-pickleNeon/10 flex items-center gap-2 transition-all">
+          <i class="fa-solid fa-circle-plus"></i> Log Match Score
+        </button>
+      </div>
+    </div>
+
+    <!-- MAIN DASHBOARD (LEADERBOARD TAB) -->
+    <div id="view-leaderboard" class="space-y-6 tab-view">
+      
+      <!-- TOP 3 PODIUM HERO CARDS -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="podiumContainer">
+        <!-- Dynamic Podium Cards Render Here -->
+      </div>
+
+      <!-- BOTTOM TWO-COLUMN CONTENT -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- LEADERBOARD TABLE (LEFT 2/3) -->
+        <div class="lg:col-span-2 bg-courtDark border border-emerald-900/40 rounded-2xl p-4 md:p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-lg text-white flex items-center gap-2">
+              <i class="fa-solid fa-ranking-star text-pickleNeon"></i> Player Rankings
+            </h3>
+            <div class="relative w-48 md:w-64">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="text" id="playerSearch" oninput="renderLeaderboard()" placeholder="Search players..." class="w-full bg-emerald-950/60 border border-emerald-900/50 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-pickleNeon">
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-emerald-900/30">
+            <table class="w-full text-left text-sm border-collapse">
+              <thead>
+                <tr class="bg-emerald-950/80 text-emerald-300 font-semibold text-xs uppercase border-b border-emerald-900/40">
+                  <th class="py-3.5 px-4 text-center w-12">Rank</th>
+                  <th class="py-3.5 px-4">Player</th>
+                  <th class="py-3.5 px-4 text-right">Rating / Pts</th>
+                  <th class="py-3.5 px-4 text-center">Played</th>
+                  <th class="py-3.5 px-4 text-center">W - L</th>
+                  <th class="py-3.5 px-4 text-center">Win %</th>
+                  <th class="py-3.5 px-4 text-center">Pt Diff</th>
+                  <th class="py-3.5 px-4 text-center hidden md:table-cell">Form (Last 5)</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody" class="divide-y divide-emerald-900/20 text-slate-300">
+                <!-- Leaderboard rows dynamic -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- QUICK SCORE LOGGER & SIDEBAR (RIGHT 1/3) -->
+        <div class="space-y-6">
+          
+          <!-- LOG A MATCH SCORE WIDGET -->
+          <div id="logger-widget" class="bg-courtDark border border-emerald-900/40 rounded-2xl p-5 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-lg text-white flex items-center gap-2">
+                <i class="fa-solid fa-square-plus text-pickleNeon"></i> Quick Match Logger
+              </h3>
+              <!-- Game Type Toggle -->
+              <div class="flex bg-emerald-950 p-1 rounded-lg border border-emerald-900/50 text-xs">
+                <button onclick="setLogMode('doubles')" id="btn-mode-doubles" class="px-2.5 py-1 rounded font-bold bg-courtLight text-pickleNeon transition-all">Doubles</button>
+                <button onclick="setLogMode('singles')" id="btn-mode-singles" class="px-2.5 py-1 rounded font-bold text-slate-400 transition-all">Singles</button>
+              </div>
+            </div>
+
+            <form id="matchLogForm" onsubmit="handleMatchSubmit(event)" class="space-y-4">
+              <!-- Team 1 / Player 1 -->
+              <div class="space-y-2">
+                <label class="text-xs font-bold text-emerald-400 uppercase tracking-wide flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Team 1 (Winners)
+                </label>
+                <div class="grid grid-cols-1 gap-2" id="t1-players-container">
+                  <select id="t1p1" required class="bg-emerald-950 border border-emerald-900/60 rounded-lg p-2 text-sm text-slate-200 focus:outline-none focus:border-pickleNeon w-full">
+                    <option value="">Select Player 1...</option>
+                  </select>
+                  <select id="t1p2" class="bg-emerald-950 border border-emerald-900/60 rounded-lg p-2 text-sm text-slate-200 focus:outline-none focus:border-pickleNeon w-full">
+                    <option value="">Select Player 2 (Optional)...</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Team 2 / Player 2 -->
+              <div class="space-y-2">
+                <label class="text-xs font-bold text-rose-400 uppercase tracking-wide flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-rose-400"></span> Team 2 (Defeated)
+                </label>
+                <div class="grid grid-cols-1 gap-2" id="t2-players-container">
+                  <select id="t2p1" required class="bg-emerald-950 border border-emerald-900/60 rounded-lg p-2 text-sm text-slate-200 focus:outline-none focus:border-pickleNeon w-full">
+                    <option value="">Select Player 1...</option>
+                  </select>
+                  <select id="t2p2" class="bg-emerald-950 border border-emerald-900/60 rounded-lg p-2 text-sm text-slate-200 focus:outline-none focus:border-pickleNeon w-full">
+                    <option value="">Select Player 2 (Optional)...</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Scores -->
+              <div class="bg-emerald-950/40 p-3 rounded-xl border border-emerald-900/30 space-y-2">
+                <span class="text-xs font-bold text-slate-400 uppercase">Set Scores</span>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                  <div>
+                    <label class="text-[10px] text-slate-400 block mb-1">Set 1</label>
+                    <div class="flex items-center gap-1">
+                      <input type="number" id="s1t1" required min="0" placeholder="T1" class="w-full bg-emerald-950 border border-emerald-900/60 rounded p-1.5 text-center text-sm font-bold focus:border-pickleNeon text-slate-100">
+                      <span class="text-slate-500 text-xs">-</span>
+                      <input type="number" id="s1t2" required min="0" placeholder="T2" class="w-full bg-emerald-950 border border-emerald-900/60 rounded p-1.5 text-center text-sm font-bold focus:border-pickleNeon text-slate-100">
+                    </div>
+                  </div>
+                  <div>
+                    <label class="text-[10px] text-slate-400 block mb-1">Set 2</label>
+                    <div class="flex items-center gap-1">
+                      <input type="number" id="s2t1" min="0" placeholder="T1" class="w-full bg-emerald-950 border border-emerald-900/60 rounded p-1.5 text-center text-sm font-bold focus:border-pickleNeon text-slate-100">
+                      <span class="text-slate-500 text-xs">-</span>
+                      <input type="number" id="s2t2" min="0" placeholder="T2" class="w-full bg-emerald-950 border border-emerald-900/60 rounded p-1.5 text-center text-sm font-bold focus:border-pickleNeon text-slate-100">
+                    </div>
+                  </div>
+                  <div>
+                    <label class="text-[10px] text-slate-400 block mb-1">Set 3 (Tie)</label>
+                    <div class="flex items-center gap-1">
+                      <input type="number" id="s3t1" min="0" placeholder="T1" class="w-full bg-emerald-950 border border-emerald-900/60 rounded p-1.5 text-center text-sm font-bold focus:border-pickleNeon text-slate-100">
+                      <span class="text-slate-500 text-xs">-</span>
+                      <input type="number" id="s3t2" min="0" placeholder="T2" class="w-full bg-emerald-950 border border-emerald-900/60 rounded p-1.5 text-center text-sm font-bold focus:border-pickleNeon text-slate-100">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full bg-pickleNeon hover:bg-pickleNeonHover text-courtDark font-extrabold text-sm py-2.5 rounded-xl shadow-lg shadow-pickleNeon/10 transition-all flex items-center justify-center gap-2">
+                <i class="fa-solid fa-check-double"></i> Submit Match Score
+              </button>
+            </form>
+          </div>
+
+          <!-- RECENT MATCHES MINIFED -->
+          <div class="bg-courtDark border border-emerald-900/40 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="font-bold text-sm text-white flex items-center gap-1.5">
+                <i class="fa-solid fa-history text-pickleNeon"></i> Recent Results
+              </h4>
+              <button onclick="switchTab('matches')" class="text-xs text-emerald-400 hover:text-pickleNeon transition-all">View All</button>
+            </div>
+            <div id="recentMatchesList" class="space-y-2.5 max-h-[220px] overflow-y-auto pr-1">
+              <!-- Recent match items -->
+            </div>
+          </div>
+
+          <!-- GROUP HIGHLIGHTS -->
+          <div class="bg-courtDark border border-emerald-900/40 rounded-2xl p-5 space-y-3">
+            <h4 class="font-bold text-sm text-white flex items-center gap-1.5">
+              <i class="fa-solid fa-star text-pickleNeon"></i> Group Highlights
+            </h4>
+            <div class="space-y-3 text-xs">
+              <div class="flex items-center justify-between p-2.5 bg-emerald-950/40 rounded-lg border border-emerald-900/30">
+                <div class="flex items-center gap-2">
+                  <i class="fa-solid fa-fire text-amber-400 text-sm"></i>
+                  <div>
+                    <p class="text-slate-400 font-medium">Hot Streak</p>
+                    <p class="font-bold text-slate-100" id="statStreak">Sarah Martinez (7 wins)</p>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between p-2.5 bg-emerald-950/40 rounded-lg border border-emerald-900/30">
+                <div class="flex items-center gap-2">
+                  <i class="fa-solid fa-dumbbell text-sky-400 text-sm"></i>
+                  <div>
+                    <p class="text-slate-400 font-medium">Most Active Player</p>
+                    <p class="font-bold text-slate-100" id="statMostActive">Dave Kowalski (26 games)</p>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between p-2.5 bg-emerald-950/40 rounded-lg border border-emerald-900/30">
+                <div class="flex items-center gap-2">
+                  <i class="fa-solid fa-calendar-days text-emerald-400 text-sm"></i>
+                  <div>
+                    <p class="text-slate-400 font-medium">Next Group Meetup</p>
+                    <p class="font-bold text-slate-100">Saturdays @ 9:00 AM • Riverdale Park</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- PLAYERS TAB VIEW -->
+    <div id="view-players" class="hidden space-y-6 tab-view">
+      <div class="bg-courtDark border border-emerald-900/40 rounded-2xl p-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-xl text-white">Group Players</h3>
+            <p class="text-sm text-slate-400">Manage group members, view records, and add newcomers.</p>
+          </div>
+          <button onclick="openModal('addPlayerModal')" class="bg-pickleNeon hover:bg-pickleNeonHover text-courtDark font-bold text-sm px-4 py-2 rounded-lg flex items-center gap-2 transition-all">
+            <i class="fa-solid fa-user-plus"></i> Add New Player
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="playersCardGrid">
+          <!-- Dynamic Player Cards -->
+        </div>
+      </div>
+    </div>
+
+    <!-- MATCH HISTORY TAB VIEW -->
+    <div id="view-matches" class="hidden space-y-6 tab-view">
+      <div class="bg-courtDark border border-emerald-900/40 rounded-2xl p-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-xl text-white">Full Match History</h3>
+            <p class="text-sm text-slate-400">Complete record of games played this season.</p>
+          </div>
+          <button onclick="clearAllMatchesPrompt()" class="bg-red-950 hover:bg-red-900 text-red-300 border border-red-800 text-xs font-bold px-3 py-2 rounded-lg transition-all">
+            <i class="fa-solid fa-trash-can mr-1"></i> Reset All Matches
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-emerald-900/30">
+          <table class="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr class="bg-emerald-950/80 text-emerald-300 font-semibold text-xs uppercase border-b border-emerald-900/40">
+                <th class="py-3 px-4">Date</th>
+                <th class="py-3 px-4">Type</th>
+                <th class="py-3 px-4">Winner(s)</th>
+                <th class="py-3 px-4">Defeated</th>
+                <th class="py-3 px-4 text-center">Score</th>
+                <th class="py-3 px-4 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="fullMatchHistoryBody" class="divide-y divide-emerald-900/20 text-slate-300">
+              <!-- Dynamic rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ADD PLAYER MODAL -->
+  <div id="addPlayerModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-courtDark border border-emerald-800 rounded-2xl max-w-md w-full p-6 space-y-4 relative shadow-2xl">
+      <button onclick="closeModal('addPlayerModal')" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <h3 class="text-lg font-bold text-white flex items-center gap-2">
+        <i class="fa-solid fa-user-plus text-pickleNeon"></i> Add New Group Player
+      </h3>
+      <form onsubmit="handleAddPlayerSubmit(event)" class="space-y-4">
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-1">Full Name</label>
+          <input type="text" id="newPlayerName" required placeholder="e.g. John Doe" class="w-full bg-emerald-950 border border-emerald-900/60 rounded-lg p-2.5 text-sm text-slate-200 focus:outline-none focus:border-pickleNeon">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-1">Starting Skill Rating / ELO</label>
+          <input type="number" id="newPlayerRating" value="1200" required class="w-full bg-emerald-950 border border-emerald-900/60 rounded-lg p-2.5 text-sm text-slate-200 focus:outline-none focus:border-pickleNeon">
+          <span class="text-[10px] text-slate-400">Standard starting rating is 1200. Group average is ~1250.</span>
+        </div>
+        <button type="submit" class="w-full bg-pickleNeon hover:bg-pickleNeonHover text-courtDark font-bold py-2.5 rounded-xl transition-all">
+          Create Player
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SYNC / SHARE MODAL -->
+  <div id="syncModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-courtDark border border-emerald-800 rounded-2xl max-w-lg w-full p-6 space-y-4 relative shadow-2xl">
+      <button onclick="closeModal('syncModal')" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <h3 class="text-lg font-bold text-white flex items-center gap-2">
+        <i class="fa-solid fa-cloud-arrow-up text-pickleNeon"></i> Share & Sync with Your Group
+      </h3>
+      <p class="text-xs text-slate-300">
+        This app currently saves your group's scores locally in your browser. Here is how you can share and populate it with others:
+      </p>
+
+      <div class="space-y-3 text-xs text-slate-300">
+        <!-- Option 1: File Share -->
+        <div class="p-3 bg-emerald-950/60 border border-emerald-900/40 rounded-xl space-y-2">
+          <p class="font-bold text-emerald-400 flex items-center gap-1.5">
+            <i class="fa-solid fa-file-export"></i> Option 1: Back up / Share Data File
+          </p>
+          <p class="text-[11px] text-slate-400">Download the group's current data to send over WhatsApp/Email. Anyone can upload it to view the latest stats.</p>
+          <div class="flex gap-2">
+            <button onclick="exportData()" class="bg-courtLight hover:bg-emerald-800 text-pickleNeon font-bold px-3 py-1.5 rounded border border-emerald-700 text-xs">
+              <i class="fa-solid fa-download mr-1"></i> Export Data (JSON)
+            </button>
+            <label class="bg-emerald-900 hover:bg-emerald-800 text-white font-bold px-3 py-1.5 rounded border border-emerald-700 text-xs cursor-pointer inline-block">
+              <i class="fa-solid fa-upload mr-1"></i> Import File
+              <input type="file" id="importFileInput" onchange="importData(event)" class="hidden">
+            </label>
+          </div>
+        </div>
+
+        <!-- Option 2: Live Cloud Database -->
+        <div class="p-3 bg-emerald-950/60 border border-emerald-900/40 rounded-xl space-y-2">
+          <p class="font-bold text-pickleNeon flex items-center gap-1.5">
+            <i class="fa-solid fa-database"></i> Option 2: Live Cloud Sync (Recommended)
+          </p>
+          <p class="text-[11px] text-slate-400">Connect to a free cloud database (like Supabase or Firebase) so multiple players can log matches live from their phones.</p>
+          <div class="bg-emerald-950 p-2.5 rounded border border-emerald-900 text-[10px] font-mono text-slate-300 overflow-x-auto">
+            // Connected to Cloud Storage: Local mode active.<br>
+            // Replace local functions with a Supabase / Firebase fetch to sync instantly.
+          </div>
+          <p class="text-[11px] text-emerald-300 font-medium">See deployment instructions below on how to host this live on GitHub Pages, Netlify, or Vercel for free!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bg-courtDark/50 border-t border-emerald-900/30 py-4 px-4 text-center text-xs text-slate-500">
+    <p>© 2026 CourtSide Pickleball Group Tracker • Built for Small Group Leaderboards & Scorekeeping</p>
+  </footer>
+
+  <!-- JAVASCRIPT STATE & LOGIC -->
+  <script>
+    // INITIAL MOCK DATA
+    const INITIAL_PLAYERS = [
+      { id: 'p1', name: 'Sarah Martinez', rating: 1540, played: 25, won: 22, lost: 3, pointsDiff: 112, form: ['W', 'W', 'W', 'W', 'W'], avatar: 'SM' },
+      { id: 'p2', name: 'Marcus Chen', rating: 1410, played: 23, won: 18, lost: 5, pointsDiff: 74, form: ['W', 'L', 'W', 'W', 'W'], avatar: 'MC' },
+      { id: 'p3', name: 'Elena Rostova', rating: 1385, played: 22, won: 16, lost: 6, pointsDiff: 58, form: ['W', 'W', 'L', 'W', 'L'], avatar: 'ER' },
+      { id: 'p4', name: 'Dave Kowalski', rating: 1290, played: 26, won: 15, lost: 11, pointsDiff: 22, form: ['L', 'W', 'W', 'L', 'W'], avatar: 'DK' },
+      { id: 'p5', name: 'Priya Patel', rating: 1240, played: 20, won: 12, lost: 8, pointsDiff: 14, form: ['W', 'L', 'W', 'L', 'W'], avatar: 'PP' },
+      { id: 'p6', name: 'Tom Henderson', rating: 1180, played: 24, won: 11, lost: 13, pointsDiff: -12, form: ['L', 'W', 'L', 'L', 'W'], avatar: 'TH' },
+      { id: 'p7', name: 'Jessica Vance', rating: 1115, played: 18, won: 8, lost: 10, pointsDiff: -18, form: ['W', 'L', 'L', 'W', 'L'], avatar: 'JV' },
+      { id: 'p8', name: 'Ben Thompson', rating: 1020, played: 21, won: 7, lost: 14, pointsDiff: -42, form: ['L', 'L', 'W', 'L', 'L'], avatar: 'BT' },
+      { id: 'p9', name: 'Maya Lin', rating: 985, played: 14, won: 4, lost: 10, pointsDiff: -55, form: ['L', 'W', 'L', 'L', 'L'], avatar: 'ML' }
+    ];
+
+    const INITIAL_MATCHES = [
+      { id: 'm1', date: '2026-12-09', type: 'doubles', t1: ['p1', 'p2'], t2: ['p4', 'p7'], s1: [11, 8], s2: [11, 6], s3: null },
+      { id: 'm2', date: '2026-12-08', type: 'singles', t1: ['p3'], t2: ['p5'], s1: [11, 7], s2: [9, 11], s3: [11, 5] },
+      { id: 'm3', date: '2026-12-06', type: 'doubles', t1: ['p6', 'p8'], t2: ['p4', 'p5'], s1: [11, 9], s2: [11, 9], s3: null },
+      { id: 'm4', date: '2026-12-05', type: 'doubles', t1: ['p1', 'p3'], t2: ['p2', 'p6'], s1: [11, 6], s2: [11, 7], s3: null },
+      { id: 'm5', date: '2026-12-04', type: 'singles', t1: ['p2'], t2: ['p4'], s1: [11, 5], s2: [12, 10], s3: null }
+    ];
+
+    // APPLICATION STATE
+    let players = [];
+    let matches = [];
+    let currentLogMode = 'doubles'; // 'doubles' | 'singles'
+
+    // LOAD DATA
+    function initData() {
+      const storedPlayers = localStorage.getItem('pickle_players');
+      const storedMatches = localStorage.getItem('pickle_matches');
+
+      if (storedPlayers && storedMatches) {
+        players = JSON.parse(storedPlayers);
+        matches = JSON.parse(storedMatches);
+      } else {
+        players = [...INITIAL_PLAYERS];
+        matches = [...INITIAL_MATCHES];
+        saveToLocalStorage();
+      }
+    }
+
+    function saveToLocalStorage() {
+      localStorage.setItem('pickle_players', JSON.stringify(players));
+      localStorage.setItem('pickle_matches', JSON.stringify(matches));
+    }
+
+    // TAB NAVIGATION
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
+      document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(tab => {
+        tab.className = "nav-tab px-3 py-1.5 rounded-lg text-slate-300 hover:text-white flex items-center gap-1.5 transition-all";
+      });
+      const activeTab = document.getElementById(`tab-${tabId}`);
+      if (activeTab) {
+        activeTab.className = "nav-tab px-3 py-1.5 rounded-lg bg-courtLight text-pickleNeon flex items-center gap-1.5 transition-all";
+      }
+    }
+
+    // MODALS
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    // RENDER ENGINE
+    function renderAll() {
+      updateSummaryStats();
+      renderPodium();
+      renderLeaderboard();
+      renderRecentMatches();
+      populatePlayerSelector();
+      renderPlayersTab();
+      renderFullMatchesTab();
+    }
+
+    function updateSummaryStats() {
+      document.getElementById('memberCountText').textContent = players.length;
+      document.getElementById('summaryActivePlayers').textContent = players.length;
+      document.getElementById('summaryTotalMatches').textContent = matches.length;
+
+      // Streaks & Stats
+      let topStreakPlayer = "None";
+      let topStreakCount = 0;
+      players.forEach(p => {
+        let currentStreak = 0;
+        for (let i = 0; i < p.form.length; i++) {
+          if (p.form[i] === 'W') currentStreak++;
+          else break;
+        }
+        if (currentStreak > topStreakCount) {
+          topStreakCount = currentStreak;
+          topStreakPlayer = `${p.name} (${currentStreak} wins)`;
+        }
+      });
+      document.getElementById('statStreak').textContent = topStreakCount > 0 ? topStreakPlayer : "No active streaks";
+
+      // Most Active
+      let maxPlayed = -1;
+      let mostActiveName = "None";
+      players.forEach(p => {
+        if (p.played > maxPlayed) {
+          maxPlayed = p.played;
+          mostActiveName = `${p.name} (${p.played} games)`;
+        }
+      });
+      document.getElementById('statMostActive').textContent = maxPlayed > 0 ? mostActiveName : "None";
+    }
+
+    // PODIUM
+    function renderPodium() {
+      const sorted = [...players].sort((a, b) => b.rating - a.rating);
+      const container = document.getElementById('podiumContainer');
+      container.innerHTML = '';
+
+      const podiumOrders = [1, 0, 2]; // 2nd, 1st, 3rd visualization layout
+      const ranks = [
+        { rank: 1, label: '1st Place', color: 'border-amber-400 bg-amber-400/5', badge: 'fa-solid fa-crown text-amber-400', badgeBg: 'bg-amber-400 text-courtDark', medal: '🥇' },
+        { rank: 2, label: '2nd Place', color: 'border-slate-300 bg-slate-300/5', badge: 'fa-solid fa-medal text-slate-300', badgeBg: 'bg-slate-300 text-courtDark', medal: '🥈' },
+        { rank: 3, label: '3rd Place', color: 'border-amber-600 bg-amber-600/5', badge: 'fa-solid fa-award text-amber-600', badgeBg: 'bg-amber-600 text-courtDark', medal: '🥉' },
+      ];
+
+      for (let i = 0; i < 3; i++) {
+        const idx = podiumOrders[i];
+        const p = sorted[idx];
+        if (!p) continue;
+
+        const info = ranks[idx];
+        const cardHtml = `
+          <div class="bg-courtDark border ${info.color} rounded-2xl p-5 relative overflow-hidden shadow-xl flex flex-col justify-between h-40">
+            <div class="absolute top-3 right-3 flex items-center justify-center w-8 h-8 rounded-full ${info.badgeBg} font-extrabold text-sm shadow">
+              ${info.rank}
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-emerald-900 border-2 border-emerald-700 flex items-center justify-center font-bold text-white text-lg">
+                ${p.avatar || p.name.substring(0, 2).toUpperCase()}
+              </div>
+              <div>
+                <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">${info.label}</span>
+                <h4 class="font-bold text-base text-white truncate max-w-[140px]">${p.name}</h4>
+                <p class="text-xs text-pickleNeon font-semibold flex items-center gap-1">
+                  <i class="fa-solid fa-bolt"></i> ${p.rating} pts
+                </p>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 border-t border-emerald-900/30 pt-3 text-center text-xs">
+              <div>
+                <p class="text-slate-400 text-[10px]">Record</p>
+                <p class="font-bold text-slate-100">${p.won}-${p.lost}</p>
+              </div>
+              <div>
+                <p class="text-slate-400 text-[10px]">Win Rate</p>
+                <p class="font-bold text-slate-100">${Math.round((p.won / (p.played || 1)) * 100)}%</p>
+              </div>
+              <div>
+                <p class="text-slate-400 text-[10px]">Streak</p>
+                <p class="font-bold text-pickleNeon">${getStreakString(p)}</p>
+              </div>
+            </div>
+          </div>
+        `;
+        container.insertAdjacentHTML('beforeend', cardHtml);
+      }
+    }
+
+    function getStreakString(p) {
+      let count = 0;
+      for (let s of p.form) {
+        if (s === 'W') count++;
+        else break;
+      }
+      return count > 0 ? `${count}W` : '0W';
+    }
+
+    // LEADERBOARD TABLE
+    function renderLeaderboard() {
+      const searchQuery = document.getElementById('playerSearch').value.toLowerCase();
+      const filtered = players.filter(p => p.name.toLowerCase().includes(searchQuery));
+      const sorted = [...filtered].sort((a, b) => b.rating - a.rating);
+
+      const tbody = document.getElementById('leaderboardBody');
+      tbody.innerHTML = '';
+
+      if (sorted.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-500">No players found.</td></tr>`;
+        return;
+      }
+
+      sorted.forEach((p, idx) => {
+        const rank = idx + 1;
+        let rankBadge = rank;
+        if (rank === 1) rankBadge = '🥇';
+        else if (rank === 2) rankBadge = '🥈';
+        else if (rank === 3) rankBadge = '🥉';
+
+        const winRate = p.played > 0 ? Math.round((p.won / p.played) * 100) : 0;
+        const diffColor = p.pointsDiff >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        const diffSign = p.pointsDiff >= 0 ? `+${p.pointsDiff}` : p.pointsDiff;
+
+        // Form pills
+        const formPills = p.form.slice(0, 5).map(f => {
+          const bg = f === 'W' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30';
+          return `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${bg} mx-0.5">${f}</span>`;
+        }).join('');
+
+        const rowHtml = `
+          <tr class="hover:bg-emerald-950/40 transition-colors">
+            <td class="py-3 px-4 text-center font-bold text-slate-300 text-xs">${rankBadge}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2.5">
+                <div class="w-7 h-7 rounded-full bg-emerald-900 flex items-center justify-center font-bold text-xs text-emerald-200">
+                  ${p.avatar || p.name.substring(0, 2).toUpperCase()}
+                </div>
+                <span class="font-bold text-white text-sm">${p.name}</span>
+              </div>
+            </td>
+            <td class="py-3 px-4 text-right font-black text-pickleNeon text-sm">${p.rating} <span class="text-[10px] text-emerald-500 font-medium">pts</span></td>
+            <td class="py-3 px-4 text-center font-medium text-slate-300">${p.played}</td>
+            <td class="py-3 px-4 text-center font-bold text-slate-100">${p.won} - ${p.lost}</td>
+            <td class="py-3 px-4 text-center font-bold text-slate-300">${winRate}%</td>
+            <td class="py-3 px-4 text-center font-bold ${diffColor}">${diffSign}</td>
+            <td class="py-3 px-4 text-center hidden md:table-cell">${formPills || '<span class="text-slate-600">-</span>'}</td>
+          </tr>
+        `;
+        tbody.insertAdjacentHTML('beforeend', rowHtml);
+      });
+    }
+
+    // RECENT MATCHES
+    function renderRecentMatches() {
+      const container = document.getElementById('recentMatchesList');
+      container.innerHTML = '';
+
+      const recent = [...matches].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+
+      if (recent.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">No matches logged yet.</p>`;
+        return;
+      }
+
+      recent.forEach(m => {
+        const t1Names = m.t1.map(pid => getPlayerName(pid)).join(' & ');
+        const t2Names = m.t2.map(pid => getPlayerName(pid)).join(' & ');
+
+        const scoreStr = m.s2 ? `${m.s1[0]}-${m.s1[1]}, ${m.s2[0]}-${m.s2[1]}` + (m.s3 ? `, ${m.s3[0]}-${m.s3[1]}` : '') : `${m.s1[0]}-${m.s1[1]}`;
+
+        const itemHtml = `
+          <div class="p-2.5 bg-emerald-950/50 border border-emerald-900/30 rounded-xl space-y-1 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">${m.type}</span>
+              <span class="text-[9px] text-slate-500">${m.date}</span>
+            </div>
+            <div class="font-bold text-slate-100 flex items-center justify-between">
+              <span class="truncate max-w-[150px] text-pickleNeon"><i class="fa-solid fa-trophy text-[9px] mr-1"></i>${t1Names}</span>
+              <span class="font-black text-slate-200">${scoreStr}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 truncate">def. ${t2Names}</div>
+          </div>
+        `;
+        container.insertAdjacentHTML('beforeend', itemHtml);
+      });
+    }
+
+    // PLAYERS TAB
+    function renderPlayersTab() {
+      const grid = document.getElementById('playersCardGrid');
+      grid.innerHTML = '';
+
+      players.forEach(p => {
+        const winRate = p.played > 0 ? Math.round((p.won / p.played) * 100) : 0;
+        const card = `
+          <div class="bg-emerald-950/40 border border-emerald-900/40 rounded-xl p-4 space-y-3 flex flex-col justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-emerald-900 border border-emerald-700 flex items-center justify-center font-bold text-emerald-200 text-sm">
+                ${p.avatar || p.name.substring(0, 2).toUpperCase()}
+              </div>
+              <div>
+                <h4 class="font-bold text-white text-sm">${p.name}</h4>
+                <p class="text-xs text-pickleNeon font-bold">${p.rating} Rating Pts</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-1 text-center bg-courtDark/50 rounded-lg p-2 text-xs border border-emerald-900/20">
+              <div>
+                <p class="text-[10px] text-slate-400">Played</p>
+                <p class="font-bold text-slate-100">${p.played}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-400">Wins</p>
+                <p class="font-bold text-emerald-400">${p.won}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-400">Losses</p>
+                <p class="font-bold text-rose-400">${p.lost}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-400">Win %</p>
+                <p class="font-bold text-slate-100">${winRate}%</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+              <span>Pt Diff: <strong class="${p.pointsDiff >= 0 ? 'text-emerald-400':'text-rose-400'}">${p.pointsDiff >= 0 ? '+' : ''}${p.pointsDiff}</strong></span>
+              <button onclick="removePlayer('${p.id}')" class="text-red-400 hover:text-red-300 font-medium">Remove</button>
+            </div>
+          </div>
+        `;
+        grid.insertAdjacentHTML('beforeend', card);
+      });
+    }
+
+    // MATCH HISTORY TAB
+    function renderFullMatchesTab() {
+      const tbody = document.getElementById('fullMatchHistoryBody');
+      tbody.innerHTML = '';
+
+      if (matches.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-500">No matches recorded.</td></tr>`;
+        return;
+      }
+
+      const sorted = [...matches].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      sorted.forEach(m => {
+        const t1Names = m.t1.map(pid => getPlayerName(pid)).join(' & ');
+        const t2Names = m.t2.map(pid => getPlayerName(pid)).join(' & ');
+
+        const scoreStr = m.s2 ? `${m.s1[0]}-${m.s1[1]}, ${m.s2[0]}-${m.s2[1]}` + (m.s3 ? `, ${m.s3[0]}-${m.s3[1]}` : '') : `${m.s1[0]}-${m.s1[1]}`;
+
+        const row = `
+          <tr class="hover:bg-emerald-950/40 text-xs">
+            <td class="py-3 px-4 text-slate-400">${m.date}</td>
+            <td class="py-3 px-4 font-bold text-emerald-400 capitalize">${m.type}</td>
+            <td class="py-3 px-4 font-bold text-pickleNeon">${t1Names}</td>
+            <td class="py-3 px-4 text-slate-300">${t2Names}</td>
+            <td class="py-3 px-4 text-center font-extrabold text-white text-sm">${scoreStr}</td>
+            <td class="py-3 px-4 text-center">
+              <button onclick="deleteMatch('${m.id}')" class="text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash-can"></i></button>
+            </td>
+          </tr>
+        `;
+        tbody.insertAdjacentHTML('beforeend', row);
+      });
+    }
+
+    function getPlayerName(id) {
+      const p = players.find(x => x.id === id);
+      return p ? p.name : 'Unknown';
+    }
+
+    // MATCH LOGGER LOGIC
+    function setLogMode(mode) {
+      currentLogMode = mode;
+      document.getElementById('btn-mode-doubles').className = mode === 'doubles' ? "px-2.5 py-1 rounded font-bold bg-courtLight text-pickleNeon transition-all" : "px-2.5 py-1 rounded font-bold text-slate-400 transition-all";
+      document.getElementById('btn-mode-singles').className = mode === 'singles' ? "px-2.5 py-1 rounded font-bold bg-courtLight text-pickleNeon transition-all" : "px-2.5 py-1 rounded font-bold text-slate-400 transition-all";
+
+      const p2Selects = [document.getElementById('t1p2'), document.getElementById('t2p2')];
+      p2Selects.forEach(sel => {
+        if (mode === 'singles') {
+          sel.classList.add('hidden');
+          sel.removeAttribute('required');
+          sel.value = '';
+        } else {
+          sel.classList.remove('hidden');
+          sel.setAttribute('required', 'required');
+        }
+      });
+    }
+
+    function populatePlayerSelector() {
+      const selects = [
+        document.getElementById('t1p1'),
+        document.getElementById('t1p2'),
+        document.getElementById('t2p1'),
+        document.getElementById('t2p2')
+      ];
+
+      selects.forEach(sel => {
+        const currentVal = sel.value;
+        sel.innerHTML = `<option value="">${sel.id.includes('p2') ? 'Select Player 2...' : 'Select Player...'}</option>`;
+        players.forEach(p => {
+          sel.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+        });
+        sel.value = currentVal;
+      });
+    }
+
+    function handleMatchSubmit(e) {
+      e.preventDefault();
+
+      const t1p1 = document.getElementById('t1p1').value;
+      const t1p2 = document.getElementById('t1p2').value;
+      const t2p1 = document.getElementById('t2p1').value;
+      const t2p2 = document.getElementById('t2p2').value;
+
+      const t1 = currentLogMode === 'doubles' ? [t1p1, t1p2] : [t1p1];
+      const t2 = currentLogMode === 'doubles' ? [t2p1, t2p2] : [t2p1];
+
+      // Check duplicates
+      const allSelected = [...t1, ...t2].filter(Boolean);
+      if (new Set(allSelected).size !== allSelected.length) {
+        alert("A player cannot play against themselves or be selected multiple times.");
+        return;
+      }
+
+      const s1t1 = parseInt(document.getElementById('s1t1').value);
+      const s1t2 = parseInt(document.getElementById('s1t2').value);
+      const s2t1 = parseInt(document.getElementById('s2t1').value) || 0;
+      const s2t2 = parseInt(document.getElementById('s2t2').value) || 0;
+      const s3t1 = document.getElementById('s3t1').value ? parseInt(document.getElementById('s3t1').value) : null;
+      const s3t2 = document.getElementById('s3t2').value ? parseInt(document.getElementById('s3t2').value) : null;
+
+      const newMatch = {
+        id: 'm_' + Date.now(),
+        date: new Date().toISOString().split('T')[0],
+        type: currentLogMode,
+        t1,
+        t2,
+        s1: [s1t1, s1t2],
+        s2: [s2t1, s2t2],
+        s3: s3t1 !== null ? [s3t1, s3t2] : null
+      };
+
+      matches.push(newMatch);
+      updatePlayerRatings(newMatch);
+      saveToLocalStorage();
+      renderAll();
+
+      // Reset score form
+      document.getElementById('matchLogForm').reset();
+      alert("Match score submitted successfully! Rankings updated.");
+    }
+
+    // RATING CALCULATION (ELO / PT DIFF)
+    function updatePlayerRatings(match) {
+      // Simple ELO / Points calculation
+      const kFactor = 32;
+
+      const team1Players = match.t1.map(id => players.find(p => p.id === id)).filter(Boolean);
+      const team2Players = match.t2.map(id => players.find(p => p.id === id)).filter(Boolean);
+
+      const t1Avg = team1Players.reduce((sum, p) => sum + p.rating, 0) / team1Players.length;
+      const t2Avg = team2Players.reduce((sum, p) => sum + p.rating, 0) / team2Players.length;
+
+      // Expected score
+      const exp1 = 1 / (1 + Math.pow(10, (t2Avg - t1Avg) / 400));
+      
+      // Actual result (T1 won)
+      const actual1 = 1;
+      const actual2 = 0;
+
+      const ratingChange = Math.round(kFactor * (actual1 - exp1));
+
+      // Calculate total points scored for diff
+      const t1Points = match.s1[0] + match.s2[0] + (match.s3 ? match.s3[0] : 0);
+      const t2Points = match.s1[1] + match.s2[1] + (match.s3 ? match.s3[1] : 0);
+      const diff = t1Points - t2Points;
+
+      team1Players.forEach(p => {
+        p.rating += ratingChange;
+        p.played += 1;
+        p.won += 1;
+        p.pointsDiff += diff;
+        p.form.unshift('W');
+        if (p.form.length > 5) p.form.pop();
+      });
+
+      team2Players.forEach(p => {
+        p.rating -= ratingChange;
+        p.played += 1;
+        p.lost += 1;
+        p.pointsDiff -= diff;
+        p.form.unshift('L');
+        if (p.form.length > 5) p.form.pop();
+      });
+    }
+
+    // ADD PLAYER
+    function handleAddPlayerSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('newPlayerName').value.trim();
+      const rating = parseInt(document.getElementById('newPlayerRating').value) || 1200;
+
+      if (!name) return;
+
+      const initials = name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+      const newPlayer = {
+        id: 'p_' + Date.now(),
+        name,
+        rating,
+        played: 0,
+        won: 0,
+        lost: 0,
+        pointsDiff: 0,
+        form: [],
+        avatar: initials
+      };
+
+      players.push(newPlayer);
+      saveToLocalStorage();
+      renderAll();
+      closeModal('addPlayerModal');
+      document.getElementById('newPlayerName').value = '';
+    }
+
+    // DELETE PLAYER
+    function removePlayer(id) {
+      if (confirm("Are you sure you want to remove this player?")) {
+        players = players.filter(p => p.id !== id);
+        saveToLocalStorage();
+        renderAll();
+      }
+    }
+
+    // DELETE MATCH
+    function deleteMatch(id) {
+      if (confirm("Delete this match? Ratings won't be auto-reversed for past games.")) {
+        matches = matches.filter(m => m.id !== id);
+        saveToLocalStorage();
+        renderAll();
+      }
+    }
+
+    function clearAllMatchesPrompt() {
+      if (confirm("CRITICAL: Are you sure you want to clear all match history? This will reset all scores.")) {
+        matches = [];
+        players.forEach(p => {
+          p.played = 0; p.won = 0; p.lost = 0; p.pointsDiff = 0; p.form = []; p.rating = 1200;
+        });
+        saveToLocalStorage();
+        renderAll();
+      }
+    }
+
+    // IMPORT / EXPORT
+    function exportData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ players, matches }));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `pickleball_leaderboard_${new Date().toISOString().split('T')[0]}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.players && data.matches) {
+            players = data.players;
+            matches = data.matches;
+            saveToLocalStorage();
+            renderAll();
+            alert("Data successfully imported!");
+            closeModal('syncModal');
+          } else {
+            alert("Invalid file format.");
+          }
+        } catch (err) {
+          alert("Error parsing file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function scrollToLogger() {
+      document.getElementById('logger-widget').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // INITIALIZATION
+    window.onload = () => {
+      initData();
+      renderAll();
+    };
+  </script>
+</body>
+</html>
